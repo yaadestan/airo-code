@@ -1,0 +1,165 @@
+# Term 2 - Session 11 - Upgrade 1: safhe ye hafeze MIN/MAX
+# Istgah e kamel + yek safhe ye jadid: kamtarin va bishtarin dama az roshan shodan
+# Deghat: meghdar e avalie ba AVALIN khandan e vaghei por mishavad, na ba 0!
+
+from machine import Pin, ADC, I2C, PWM
+import ssd1306
+import dht
+import time
+
+# ---------- pich-haye tanzim (constants) ----------
+COLD_LIMIT = 20     # zir e in (ba margin): parcham SARD  (hamun COMFORT_MIN e dars 6)
+HOT_LIMIT = 27      # balaye in (ba margin): parcham GARM (hamun COMFORT_MAX e dars 6)
+MARGIN = 1          # faseleye amniat (dars 4) ke parcham naparad
+ALERT_TEMP = 32     # az in dama be bala: boogh e hoshdar + ALERT rooye safhe
+DHT_EVERY = 20      # har 20 dor e halghe (~2 sanie) yek bar DHT bekhan
+LIGHT_SAMPLES = 5   # tedad nemune baraye miangin e noor (dars 5)
+
+# halat haye parcham (state)
+COLD = 0
+OK = 1
+HOT = 2
+
+# ---------- sakht-afzar ----------
+sensor = dht.DHT11(Pin(16))
+ldr = ADC(Pin(35))
+ldr.atten(ADC.ATTN_11DB)
+button1 = Pin(32, Pin.IN, Pin.PULL_UP)  # feshorde = 0 (term 1)
+buzzer = PWM(Pin(4))
+buzzer.duty(0)  # avale kar saket bash (mesl e dars 6)
+servo = PWM(Pin(13), freq=50)  # servo hatman freq=50 (dars 8)
+i2c = I2C(0, scl=Pin(22), sda=Pin(21))
+oled = ssd1306.SSD1306_I2C(128, 64, i2c)
+
+# ---------- tabe-ha ----------
+def map_value(x, in_min, in_max, out_min, out_max):
+    # tabdil adad az yek baze be baze dige
+    return (x - in_min) * (out_max - out_min) // (in_max - in_min) + out_min
+
+
+def set_angle(deg):
+    # 0 ta 180 daraje -> duty 26 ta 123 (0.5ms ta 2.4ms az 20ms)
+    duty = int(26 + (deg / 180) * 97)
+    servo.duty(duty)
+
+
+def beep(freq_hz, duration_ms):
+    # yek boogh e kutah ba buzzer (term 1)
+    buzzer.freq(freq_hz)
+    buzzer.duty(512)
+    time.sleep_ms(duration_ms)
+    buzzer.duty(0)
+
+
+def double_beep():
+    # do boogh e poshte ham baraye hoshdar (hamun 880 e dars 6)
+    beep(880, 80)
+    time.sleep_ms(80)
+    beep(880, 80)
+
+
+def read_light_avg():
+    # 5 nemune az LDR + miangin (dars 5) -> adad e aroom tar
+    readings = []
+    for i in range(LIGHT_SAMPLES):
+        readings.append(ldr.read())
+        time.sleep_ms(10)
+    total = 0
+    for r in readings:
+        total = total + r
+    return total // len(readings)  # taghsim e sahih -> adad e sahih
+
+
+def new_flag_state(t, state):
+    # parcham ba faseleye amniat: faghat ba obur e KAMEL az marz avaz mishavad
+    if t <= COLD_LIMIT - MARGIN:
+        state = COLD
+    if t >= COLD_LIMIT + MARGIN and t <= HOT_LIMIT - MARGIN:
+        state = OK
+    if t >= HOT_LIMIT + MARGIN:
+        state = HOT
+    return state
+
+
+def move_flag(state):
+    # se jaygah e parcham e kaghazi rooye servo
+    if state == COLD:
+        set_angle(160)
+    elif state == OK:
+        set_angle(90)
+    elif state == HOT:
+        set_angle(20)
+
+
+def show_screen(screen, t, h, light, alert, min_t, max_t):
+    # hala 4 safhe darim: 0 WEATHER, 1 LIGHT, 2 MIN/MAX, 3 ABOUT
+    oled.fill(0)
+    if screen == 0:
+        oled.text("== WEATHER ==", 0, 0)
+        oled.text(f"TEMP: {t} C", 0, 20)
+        oled.text(f"HUM:  {h} %", 0, 32)
+    elif screen == 1:
+        oled.text("== LIGHT ==", 0, 0)
+        oled.text(f"RAW: {light}", 0, 20)
+        bar = map_value(light, 0, 4095, 0, 128)
+        oled.fill_rect(0, 34, bar, 10, 1)
+    elif screen == 2:
+        oled.text("== MIN/MAX ==", 0, 0)
+        oled.text(f"MIN T: {min_t} C", 0, 20)
+        oled.text(f"MAX T: {max_t} C", 0, 32)
+    else:
+        oled.text("== ABOUT ==", 0, 0)
+        oled.text("Weather Station", 0, 20)
+        oled.text("+ MinMax Memory", 0, 32)
+    if alert == 1:
+        oled.text("!! ALERT !!", 20, 52)  # ghabl az show() bashad!
+    oled.show()
+
+
+# ---------- halghe asli ----------
+screen = 0
+flag_state = OK
+t = 0
+h = 0
+light = 0
+alert = 0
+timer = 0  # shomarande ye makoos: 0 yani vaghte khandan e sensor
+min_t = 0           # meghdar e vaghei ba avalin khandan por mishavad
+max_t = 0
+first_reading = 1   # parcham e yekbar-masraf (dars 5: shoru ba ozve aval!)
+
+set_angle(90)  # shoroo az vasat: "90 daraje, bad parcham"
+
+while True:
+    if timer <= 0:
+        try:
+            sensor.measure()
+            t = sensor.temperature()
+            h = sensor.humidity()
+            if first_reading == 1:
+                min_t = t   # avalin dade ye vaghei -> noghte ye shoroo
+                max_t = t
+                first_reading = 0
+            if t < min_t:
+                min_t = t
+            if t > max_t:
+                max_t = t
+        except OSError:
+            print("Khata dar khandan DHT! sim-keshi ra check kon")
+        light = read_light_avg()
+        flag_state = new_flag_state(t, flag_state)
+        move_flag(flag_state)
+        if t >= ALERT_TEMP:
+            alert = 1
+            double_beep()
+        else:
+            alert = 0
+        timer = DHT_EVERY
+    if button1.value() == 0:
+        screen = screen + 1
+        if screen > 3:
+            screen = 0  # hala 4 safhe darim (0 ta 3)
+        time.sleep_ms(200)  # debounce (term 1)
+    show_screen(screen, t, h, light, alert, min_t, max_t)
+    timer = timer - 1
+    time.sleep_ms(100)

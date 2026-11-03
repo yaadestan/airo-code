@@ -1,0 +1,73 @@
+# Term 4 - Session 05 - remote-e webi v1: harekat-e peyvaste (ba dokme-ye STOP)
+# HOSHDAR-E IMENI: agar ertebat ghat shavad, robot be harekat edame midahad!
+# in noskhe faghat rooye ja'be! noskhe-ye amn: 02_remote_safe.py
+import network
+import socket
+import robot
+import time
+
+WIFI_SSID = "esm-e-wifi-khodet"     # <- esm-e WiFi-e khane-ye khodet
+WIFI_PASS = "password-e-wifi"       # <- jalase 6: in be secrets.py miravad!
+SPEED = 600
+
+wlan = network.WLAN(network.STA_IF)
+wlan.active(True)
+wlan.connect(WIFI_SSID, WIFI_PASS)
+print("dar hal-e ettesal be WiFi...")
+tries = 0
+while not wlan.isconnected() and tries < 15:
+    time.sleep(1)
+    tries = tries + 1
+if wlan.isconnected():
+    print("vasl shod! IP:", wlan.ifconfig()[0])
+else:
+    print("vasl nashod - WiFi ra ba code-haye jalase 1 check kon")
+
+html = """<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width">
+  <title>AIRO Remote</title>
+</head>
+<body>
+  <h1>AIRO Robot Remote</h1>
+  <p><a href="/forward"><button>JOLO</button></a></p>
+  <p>
+    <a href="/left"><button>CHAP</button></a>
+    <a href="/stop"><button>STOP</button></a>
+    <a href="/right"><button>RAST</button></a>
+  </p>
+  <p><a href="/back"><button>AGHAB</button></a></p>
+</body>
+</html>"""
+
+s = socket.socket()
+s.bind(("0.0.0.0", 80))
+s.listen(1)
+print("remote amade ast!")
+
+while True:
+    conn, addr = s.accept()
+    request = str(conn.recv(1024))
+    print(request)   # baraye karagah-bazi: kol-e darkhast ra bebin
+
+    # tatbigh-e daghigh ba "GET /... " - dars-e bug-e Referer!
+    if "GET /forward " in request:
+        print("farman: FORWARD")
+        robot.forward(SPEED)
+    elif "GET /back " in request:
+        print("farman: BACK")
+        robot.backward(SPEED)
+    elif "GET /left " in request:
+        print("farman: LEFT")
+        robot.turn_left(SPEED)
+    elif "GET /right " in request:
+        print("farman: RIGHT")
+        robot.turn_right(SPEED)
+    elif "GET /stop " in request:
+        print("farman: STOP")
+        robot.stop()
+
+    conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
+    conn.send(html)
+    conn.close()
