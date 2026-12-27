@@ -22,7 +22,7 @@ buzzer = machine.PWM(Pin(4), freq=1000, duty=0)   # saket ta vaghti lazem shavad
 led_alert = Pin(25, Pin.OUT)
 
 # ---------- pich-haye tanzim ----------
-AI_MODEL = "gemini-flash-latest"   # esm-e model dar jadval-e jozve: dar zaman-e zabt check shavad
+AI_MODEL = "gemini-flash-latest"   # esm-e model ba zaman avaz mishavad: ghabl az ejra check kon
 TEMP_ON = 31    # hoshdar roshan (do astane = hysteresis, term 2 j4)
 TEMP_OFF = 29   # hoshdar khamush
 VISIT_CM = 40   # nazdiktar az in = yek nafar jelo-ye miz ast
@@ -31,13 +31,21 @@ alarm_on = False
 visitors = 0
 someone_there = False
 
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (term 4 j7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
+
 # ---------- sensor-ha (term 2) ----------
 def read_temp_hum():
     # DHT11 gahi ghahr mikonad - try/except (term 2 j6)
     try:
         sensor_dht.measure()
         return (sensor_dht.temperature(), sensor_dht.humidity())
-    except OSError:
+    except Exception:   # OSError va ham checksum error
         return (-1, -1)   # gharardad: -1 yani "in bar nashod"
 
 def read_light():
@@ -87,10 +95,14 @@ def check_alerts(temp, dist):
 def ask_ai(question):
     gc.collect()   # ghabl az POST hafeze ra tamiz kon (term 4 j9)
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + AI_MODEL + ":generateContent"
-    body = {"contents": [{"parts": [{"text": question}]}]}
+    body = {"contents": [{"parts": [{"text": question}]}],
+            "safetySettings": SAFETY}
     headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
     r = urequests.post(url, headers=headers, data=json.dumps(body))
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:
+        data = {}   # javab aslan JSON nabud
     r.close()
     answer = data["candidates"][0]["content"]["parts"][0]["text"]
     return answer
@@ -133,9 +145,14 @@ wlan = network.WLAN(network.STA_IF)
 wlan.active(True)
 wlan.connect(WIFI_SSID, WIFI_PASS)
 print("dar hal-e vasl shodan be WiFi...")
-while not wlan.isconnected():
+tries = 0
+while not wlan.isconnected() and tries < 30:   # hadaksar 15 sanie
     time.sleep(0.5)
-print("vasl shod! IP:", wlan.ifconfig()[0])
+    tries = tries + 1
+if wlan.isconnected():
+    print("vasl shod! IP:", wlan.ifconfig()[0])
+else:
+    print("vasl nashod - SSID va ramz ra dar secrets.py check kon")
 
 addr = socket.getaddrinfo("0.0.0.0", 80)[0][-1]
 server = socket.socket()
@@ -159,6 +176,6 @@ while True:
         page = build_page(temp, hum, light, dist)
 
     conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n")
-    conn.send(page)
+    conn.sendall(page)
     conn.close()
     gc.collect()

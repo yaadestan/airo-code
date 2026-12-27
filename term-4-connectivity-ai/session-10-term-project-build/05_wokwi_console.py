@@ -1,7 +1,5 @@
-# Term 4 - Session 10 - noskheye console-i: baraye Wokwi ya test-e bedoon-e gooshi
-# farman ra dar Shell (ya Serial-e Wokwi) type kon -> AI -> list-e sefid -> ejra
-# dar Wokwi: dar tab-e secrets.py benevis WIFI_SSID = "Wokwi-GUEST" va WIFI_PASS = ""
-# HOSHDAR: kelid-e vaghei ra faghat dar project-e KHOSUSI bogzar; link ra share nakon!
+# Term 4 - Session 10 - noskheye console-i: baraye test-e bedoon-e gooshi
+# farman ra dar Shell type kon -> AI -> list-e sefid -> ejra
 from machine import Pin, PWM, I2C
 import network
 import urequests
@@ -19,6 +17,14 @@ HEADERS = {
     "Content-Type": "application/json",
     "x-goog-api-key": secrets.GEMINI_API_KEY,
 }
+
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (jalase 7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
 
 ALLOWED = ["red_on", "red_off", "yellow_on", "yellow_off",
            "green_on", "green_off", "beep", "all_off"]
@@ -42,10 +48,15 @@ oled = ssd1306.SSD1306_I2C(128, 64, i2c)
 def ask_ai(command):
     # farman-e azad -> Gemini -> faghat esm-e yek action
     gc.collect()   # jalase 9: ghabl az har tamas hafeze ra tamiz kon!
-    body = {"contents": [{"parts": [{"text": RULES + command}]}]}
+    body = {"contents": [{"parts": [{"text": RULES + command}]}],
+            "safetySettings": SAFETY}
     r = urequests.post(GEMINI_URL, headers=HEADERS,
                        data=json.dumps(body))
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:
+        r.close()
+        return "unknown"     # javab aslan JSON nabud
     r.close()
     text = data["candidates"][0]["content"]["parts"][0]["text"]
     # jarrahi-ye reshte: faghat az avalin { ta avalin } (zedd-e code fence)

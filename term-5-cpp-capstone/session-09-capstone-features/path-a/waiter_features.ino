@@ -49,7 +49,7 @@ void armCarry() {
 
 void armServe() {
   // harekat-e NARAM: pele-pele, livan nariz! (halghe-ye for - T5 j3)
-  for (int a = 90; a >= 25; a = a - 2) {
+  for (int a = 90; a >= 26; a = a - 2) {
     servoWrite(a);
     delay(25);
   }

@@ -35,7 +35,10 @@ connect_wifi()
 while True:
     try:
         r = urequests.get(URL)
-        data = r.json()
+        try:
+            data = r.json()
+        except ValueError:
+            data = {}   # javab aslan JSON nabud
         r.close()   # aval sini ra pas bede, bad sar-e forsat bekhor!
         oled.fill(0)
         oled.text("AIRO NET CLOCK", 0, 0)
@@ -45,4 +48,6 @@ while True:
         print(f"update shod: {data['time']}")
     except OSError:
         print("moshkel-e shabake - dor-e bad dobare talash mikonim")
+    except KeyError:
+        print("javab-e service ajib bud - dor-e bad dobare talash mikonim")
     time.sleep(60)   # har 1 daghighe yek sefaresh - moadab bash!

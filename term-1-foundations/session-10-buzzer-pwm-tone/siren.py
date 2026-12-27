@@ -1,5 +1,6 @@
 # Jalase 10 - azhir ba do frekans
 # mesle azhir e police: bam <-> zir
+# Buzzer passive: paye + ba moghavemat 220 ohm be GPIO4 , paye - be GND
 
 import machine
 import time

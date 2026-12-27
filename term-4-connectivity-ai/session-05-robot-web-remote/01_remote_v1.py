@@ -48,26 +48,30 @@ print("remote amade ast!")
 
 while True:
     conn, addr = s.accept()
-    request = str(conn.recv(1024))
-    print(request)   # baraye karagah-bazi: kol-e darkhast ra bebin
+    try:
+        request = str(conn.recv(1024))
+        print(request)   # baraye karagah-bazi: kol-e darkhast ra bebin
 
-    # tatbigh-e daghigh ba "GET /... " - dars-e bug-e Referer!
-    if "GET /forward " in request:
-        print("farman: FORWARD")
-        robot.forward(SPEED)
-    elif "GET /back " in request:
-        print("farman: BACK")
-        robot.backward(SPEED)
-    elif "GET /left " in request:
-        print("farman: LEFT")
-        robot.turn_left(SPEED)
-    elif "GET /right " in request:
-        print("farman: RIGHT")
-        robot.turn_right(SPEED)
-    elif "GET /stop " in request:
-        print("farman: STOP")
-        robot.stop()
+        # tatbigh-e daghigh ba "GET /... " - dars-e bug-e Referer!
+        if "GET /forward " in request:
+            print("farman: FORWARD")
+            robot.forward(SPEED)
+        elif "GET /back " in request:
+            print("farman: BACK")
+            robot.backward(SPEED)
+        elif "GET /left " in request:
+            print("farman: LEFT")
+            robot.turn_left(SPEED)
+        elif "GET /right " in request:
+            print("farman: RIGHT")
+            robot.turn_right(SPEED)
+        elif "GET /stop " in request:
+            print("farman: STOP")
+            robot.stop()
 
-    conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
-    conn.send(html)
+        conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
+        conn.sendall(html)
+    except OSError:
+        robot.stop()   # ertebat vasat-e kar ghat shod: motor-ha ist!
+        print("ertebat ghat shod - STOP")
     conn.close()

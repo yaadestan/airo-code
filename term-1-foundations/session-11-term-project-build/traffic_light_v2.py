@@ -3,8 +3,8 @@
 # + dokme-ye aber (GPIO32) + boogh e aber (GPIO4)
 # be jaye yek khab e boland: chort-haye kootah + check e dokme (polling)
 # ghermez: GPIO 25 / zard: GPIO 26 / sabz: GPIO 27
-# dokme: yek paye be GPIO32, paye dige be GND (pull-up dakheli)
-# buzzer passive: + be GPIO4 , - be GND
+# dokme: yek paye be GPIO32, paye-ye ghotri be GND (pull-up dakheli)
+# buzzer passive: + ba moghavemat 220 ohm be GPIO4 , - be GND
 
 import machine
 import time

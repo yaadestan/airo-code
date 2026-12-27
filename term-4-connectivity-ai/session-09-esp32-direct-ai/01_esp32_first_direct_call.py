@@ -15,6 +15,14 @@ headers = {
     "x-goog-api-key": secrets.GEMINI_API_KEY,
 }
 
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (jalase 7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
+
 def connect_wifi():
     wlan = network.WLAN(network.STA_IF)
     wlan.active(True)
@@ -38,14 +46,18 @@ prompt = "In one short English sentence (max 10 words), say hi to a teenage robo
 body = {
     "contents": [
         {"parts": [{"text": prompt}]}
-    ]
+    ],
+    "safetySettings": SAFETY,
 }
 
 gc.collect()   # jaru-ye hafeze: ghabl az tamas, khorde-riz-ha ra jam kon
 print("dar hale ferestadan-e POST be AI...")
 r = urequests.post(URL, headers=headers, data=json.dumps(body))
 print(f"status code: {r.status_code}")
-data = r.json()
+try:
+    data = r.json()
+except ValueError:
+    data = {}   # javab aslan JSON nabud
 r.close()   # ghanun-e talayi-e jalase 2: sini ra pas bede!
 
 answer = data["candidates"][0]["content"]["parts"][0]["text"]

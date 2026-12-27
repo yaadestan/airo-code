@@ -12,6 +12,14 @@ headers = {
     "x-goog-api-key": secrets.GEMINI_API_KEY,
 }
 
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (jalase 7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
+
 print("=== AIRO sensor assistant - honest edition ===")
 temp = input("dama (C): ")
 hum = input("rotubat (%): ")
@@ -36,7 +44,8 @@ and end with one practical tip."""
 body = {
     "contents": [
         {"parts": [{"text": prompt}]}
-    ]
+    ],
+    "safetySettings": SAFETY,
 }
 
 print("dar hale gereftan-e gozaresh...")

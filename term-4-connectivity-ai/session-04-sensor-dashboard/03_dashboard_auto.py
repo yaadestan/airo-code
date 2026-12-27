@@ -42,7 +42,7 @@ while True:
         sensor.measure()
         temp_text = f"{sensor.temperature()} C"
         hum_text = f"{sensor.humidity()} %"
-    except OSError:
+    except Exception:   # OSError va ham checksum error
         temp_text = "---"
         hum_text = "---"
 
@@ -68,5 +68,5 @@ while True:
 </html>"""
 
     conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
-    conn.send(html)
+    conn.sendall(html)
     conn.close()

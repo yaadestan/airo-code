@@ -8,6 +8,8 @@ import time
 
 def get_command(request):
     # matn-e farman ra az URL biroon mikeshad: GET /ask?cmd=matn HTTP/1.1
+    if "GET /ask" not in request:
+        return ""                    # favicon va darkhast-haye digar: farman nist
     start = request.find("cmd=")     # find: jaygah-e avalin "cmd=" (-1 = nist)
     if start == -1:
         return ""                    # form hanooz ferestade nashode
@@ -63,5 +65,5 @@ while True:
 </html>"""
 
     conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
-    conn.send(html)
+    conn.sendall(html)
     conn.close()

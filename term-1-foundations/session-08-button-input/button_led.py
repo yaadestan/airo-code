@@ -1,6 +1,6 @@
 # button_led.py — jalase 8
 # cheragh feshari: ta dokme feshorde ast, LED roshan mimanad
-# dokme: yek paye be GPIO 32, paye-ye antaraf be GND (pull-up dakheli)
+# dokme: yek paye be GPIO 32, paye-ye ghotri be GND (pull-up dakheli)
 # LED ghermez: GPIO 25 -> 220 ohm -> LED anode, cathode -> GND
 # yadet bashad: dokme feshorde = 0, raha = 1 (manteq-e varooneh!)
 

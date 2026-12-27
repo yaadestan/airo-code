@@ -1,5 +1,5 @@
 # Jalase 10 - avalin boogh ba Buzzer
-# Buzzer passive: paye + be GPIO4 , paye - be GND
+# Buzzer passive: paye + ba moghavemat 220 ohm be GPIO4 , paye - be GND
 
 import machine
 import time

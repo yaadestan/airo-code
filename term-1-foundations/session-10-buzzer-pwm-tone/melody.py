@@ -1,6 +1,7 @@
 # Jalase 10 - melody ba jabe-ye note-ha
 # ahang: Twinkle Twinkle Little Star
 # adad 0 dakhel e jabe yani sokoot
+# Buzzer passive: paye + ba moghavemat 220 ohm be GPIO4 , paye - be GND
 
 import machine
 import time

@@ -52,5 +52,5 @@ while True:
         led.value(0)
         print("LED khamush shod")
     conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
-    conn.send(html)
+    conn.sendall(html)
     conn.close()

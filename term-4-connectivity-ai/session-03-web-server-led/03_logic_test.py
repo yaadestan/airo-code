@@ -1,4 +1,4 @@
-# Term 4 - Session 03 - test-e mantegh bedune shabake (baraye Wokwi ham khub ast)
+# Term 4 - Session 03 - test-e mantegh bedune shabake
 # se sefaresh-e sakhtegi be haman if-haye server midahim
 from machine import Pin
 import time

@@ -22,6 +22,14 @@ HEADERS = {
     "x-goog-api-key": secrets.GEMINI_API_KEY,
 }
 
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (jalase 7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
+
 # ghadam-e 2: farman-e jadid dar list-e sefid (agar yadet beravad, guard radd-esh mikonad!)
 ALLOWED = ["red_on", "red_off", "yellow_on", "yellow_off",
            "green_on", "green_off", "beep", "all_off", "report_temp"]
@@ -48,10 +56,15 @@ sensor = dht.DHT11(Pin(16))   # cheshm-e dama-ye dastyar (hamun pin-e jalase 4)
 def ask_ai(command):
     # farman-e azad -> Gemini -> faghat esm-e yek action
     gc.collect()   # jalase 9: ghabl az har tamas hafeze ra tamiz kon!
-    body = {"contents": [{"parts": [{"text": RULES + command}]}]}
+    body = {"contents": [{"parts": [{"text": RULES + command}]}],
+            "safetySettings": SAFETY}
     r = urequests.post(GEMINI_URL, headers=HEADERS,
                        data=json.dumps(body))
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:
+        r.close()
+        return "unknown"     # javab aslan JSON nabud
     r.close()
     try:
         text = data["candidates"][0]["content"]["parts"][0]["text"]
@@ -109,11 +122,13 @@ def do_action(action):
             oled.text("ROOM TEMP:", 0, 0)
             oled.text(f"{temp} C", 0, 20)
             oled.show()
-        except OSError:
+        except Exception:   # OSError va ham checksum error
             print("khata dar khandan-e DHT11! sim-ha ra check kon")
 
 def get_command(request):
     # matn-e farman ra az URL biroon mikeshad: GET /ask?cmd=matn HTTP/1.1
+    if "GET /ask" not in request:
+        return ""                    # favicon va darkhast-haye digar: farman nist
     start = request.find("cmd=")
     if start == -1:
         return ""
@@ -189,5 +204,5 @@ while True:
 </html>"""
 
     conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n")
-    conn.send(html)
+    conn.sendall(html)
     conn.close()

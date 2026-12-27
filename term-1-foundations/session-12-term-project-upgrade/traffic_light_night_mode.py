@@ -3,7 +3,7 @@
 # dokme 2 (GPIO33): jabejaei beyn e halat e adi va zard e cheshmak-zan
 # edge detection ba last/now (jalase 9) dakhel e chort-haye polling (jalase 11)
 # ghermez: GPIO 25 / zard: GPIO 26 / sabz: GPIO 27
-# dokme-ye aber: GPIO32 / dokme-ye halat: GPIO33 / buzzer: GPIO4
+# dokme-ye aber: GPIO32 / dokme-ye halat: GPIO33 / buzzer: GPIO4 (ba moghavemat 220 ohm)
 
 import machine
 import time

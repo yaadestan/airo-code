@@ -1,5 +1,5 @@
 // Term 5 - Session 05 - avvalin zavie-ha az MPU6050
-// ketabkhane: MPU6050_light (az Library Manager - esm-e daghigh dar jozve)
+// ketabkhane: MPU6050_light (az Library Manager)
 #include <Wire.h>
 #include <MPU6050_light.h>
 

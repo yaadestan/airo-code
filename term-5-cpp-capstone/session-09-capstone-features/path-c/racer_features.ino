@@ -53,12 +53,28 @@ float integral = 0.0;
 float lastError = 0.0;
 unsigned long lastTiltCheck = 0;  // type-e kernometr-e millis (jalase 3)
 
+// --- vaghti ertebat-e gooshi ghat shavad (in ham "ghete-ye amade" ast) ---
+void stopMotors();   // moarefi-ye zoodhengam: matn-e tabe payin-tar ast
+
+class AiroEvents : public BLEServerCallbacks {
+  public:
+  void onDisconnect(BLEServer *server) {
+    if (mode == "AUTO") {
+      mode = "MANUAL";            // khodran ham khamush
+    }
+    stopMotors();                 // ertebat raft -> motor-ha ist!
+    server->startAdvertising();   // dobare jar bezan: "man injam!"
+  }
+};
+
 // ---------- block-e BLE (copy az jalase 6) ----------
 void bleSetup() {
   BLEDevice::init("AIRO-RACER");
   BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new AiroEvents());
   BLEService *service = server->createService(SERVICE_UUID);
-  rxChar = service->createCharacteristic(RX_UUID, BLECharacteristic::PROPERTY_WRITE);
+  rxChar = service->createCharacteristic(RX_UUID,
+      BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
   txChar = service->createCharacteristic(TX_UUID, BLECharacteristic::PROPERTY_NOTIFY);
   txChar->addDescriptor(new BLE2902());
   service->start();
@@ -237,10 +253,12 @@ void checkTilt() {
   float ay = mpu.getAngleY();
   if (abs(ax) > TILT_LIMIT || abs(ay) > TILT_LIMIT) {
     stopMotors();
-    mode = "TILT";
-    Serial.println("KHATAR! kaj shodam");
-    bleSend("KHATAR: kaj shodam! saf kon va S bezan\n");
-    beep(3);
+    if (mode != "TILT") {   // faghat lahze-ye vorood: se boogh, na dar har check
+      mode = "TILT";
+      Serial.println("KHATAR! kaj shodam");
+      bleSend("KHATAR: kaj shodam! saf kon va S bezan\n");
+      beep(3);
+    }
   }
 }
 
@@ -271,7 +289,7 @@ void loop() {
   mpu.update();   // ghalb-e ketabkhane-ye MPU: har door (jalase 5)
 
   if (Serial.available() > 0) {
-    handleCommand(Serial.read());   // rah-e test-e bi-gooshi (jalase 6 + Wokwi)
+    handleCommand(Serial.read());   // rah-e test-e bi-gooshi (jalase 6)
   }
   char c = bleRead();
   if (c != 0) {

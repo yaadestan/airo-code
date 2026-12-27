@@ -24,7 +24,7 @@ buzzer = machine.PWM(Pin(4), freq=1000, duty=0)
 led_alert = Pin(25, Pin.OUT)
 
 # ---------- pich-haye tanzim (nahayi - az daftarche!) ----------
-AI_MODEL = "gemini-flash-latest"   # esm-e model dar jadval-e jozve: dar zaman-e zabt check shavad
+AI_MODEL = "gemini-flash-latest"   # esm-e model ba zaman avaz mishavad: ghabl az ejra check kon
 TEMP_ON = 31
 TEMP_OFF = 29
 VISIT_CM = 40
@@ -32,13 +32,23 @@ VISIT_CM = 40
 alarm_on = False
 visitors = 0
 someone_there = False
+last_report = ""   # akharin gozaresh-e AI (baraye sarfe-juyi dar sahmiye)
+last_report_time = 0
+
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (term 4 j7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
 
 # ---------- sensor-ha (term 2) ----------
 def read_temp_hum():
     try:
         sensor_dht.measure()
         return (sensor_dht.temperature(), sensor_dht.humidity())
-    except OSError:
+    except Exception:   # OSError va ham checksum error
         return (-1, -1)   # -1 yani "in bar nashod"
 
 def read_light():
@@ -87,10 +97,14 @@ def check_alerts(temp, dist):
 def ask_ai(question):
     gc.collect()
     url = "https://generativelanguage.googleapis.com/v1beta/models/" + AI_MODEL + ":generateContent"
-    body = {"contents": [{"parts": [{"text": question}]}]}
+    body = {"contents": [{"parts": [{"text": question}]}],
+            "safetySettings": SAFETY}
     headers = {"Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY}
     r = urequests.post(url, headers=headers, data=json.dumps(body))
-    data = r.json()
+    try:
+        data = r.json()
+    except ValueError:
+        data = {}   # javab aslan JSON nabud
     r.close()
     answer = data["candidates"][0]["content"]["parts"][0]["text"]
     return answer
@@ -105,9 +119,15 @@ def build_report_prompt(temp, hum, light, dist):
 
 def safe_report(temp, hum, light, dist):
     # gozaresh-e AI ba kamarband-e imeni (payedari-e j10)
+    global last_report, last_report_time
+    # refresh-e safhe-ye /report ta 1 daghighe tamas-e tazei nemizanad
+    if last_report != "" and time.time() - last_report_time < 60:
+        return last_report
     try:
         answer = ask_ai(build_report_prompt(temp, hum, light, dist))
         answer = answer.replace("*", "")   # tamizkari-e javab (term 4 j10)
+        last_report = answer
+        last_report_time = time.time()
         return answer
     except OSError:
         return "gozaresh dar dastres nist - internet ya server-e AI moshkel darad"
@@ -145,9 +165,14 @@ wlan = network.WLAN(network.STA_IF)
 wlan.active(True)
 wlan.connect(WIFI_SSID, WIFI_PASS)
 print("dar hal-e vasl shodan be WiFi...")
-while not wlan.isconnected():
+tries = 0
+while not wlan.isconnected() and tries < 30:   # hadaksar 15 sanie
     time.sleep(0.5)
-print("vasl shod! IP:", wlan.ifconfig()[0])
+    tries = tries + 1
+if wlan.isconnected():
+    print("vasl shod! IP:", wlan.ifconfig()[0])
+else:
+    print("vasl nashod - SSID va ramz ra dar secrets.py check kon")
 
 def wifi_check():
     # khod-darmani: agar WiFi oftad, khodemun bargardim (edge case - j10)
@@ -181,13 +206,14 @@ while True:
         continue   # kasi nayamad - bargard bala: sensor-ha va hoshdar-ha
 
     try:
+        conn.settimeout(3)   # morurgar-e saket hoshdar ra gir nayandazad
         request = str(conn.recv(1024))
         if "GET /report" in request:
             page = report_page(safe_report(temp, hum, light, dist))
         else:
             page = build_page(temp, hum, light, dist)
         conn.send("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n")
-        conn.send(page)
+        conn.sendall(page)
     except OSError:
         print("yek darkhast kharab shod - server zende mimanad")
     conn.close()   # HATMAN bebandim - dars-e bozorg-e emrooz! (neshti-e socket)

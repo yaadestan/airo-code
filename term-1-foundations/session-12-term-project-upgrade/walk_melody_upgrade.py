@@ -3,7 +3,7 @@
 # hamoon traffic_light_v2 e jalase 11 - faghat faz e aber avaz shode
 # melody: do note ye tekrari, mesle cheragh e aber e vaghei dar kheili keshvar-ha
 # ghermez: GPIO 25 / zard: GPIO 26 / sabz: GPIO 27
-# dokme-ye aber: GPIO32 / buzzer: GPIO4
+# dokme-ye aber: GPIO32 / buzzer: GPIO4 (ba moghavemat 220 ohm)
 
 import machine
 import time

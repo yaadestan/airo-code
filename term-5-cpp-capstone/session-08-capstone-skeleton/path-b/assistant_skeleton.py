@@ -42,9 +42,14 @@ wlan = network.WLAN(network.STA_IF)
 wlan.active(True)
 wlan.connect(WIFI_SSID, WIFI_PASS)
 print("dar hal-e vasl shodan be WiFi...")
-while not wlan.isconnected():
+tries = 0
+while not wlan.isconnected() and tries < 30:   # hadaksar 15 sanie
     time.sleep(0.5)
-print("vasl shod! IP:", wlan.ifconfig()[0])
+    tries = tries + 1
+if wlan.isconnected():
+    print("vasl shod! IP:", wlan.ifconfig()[0])
+else:
+    print("vasl nashod - SSID va ramz ra dar secrets.py check kon")
 print("in IP ra dar morurgar-e gooshi bezan (gooshi rooye HAMIN shabake bashad)")
 
 # ---------- web server (term 4 j3) ----------

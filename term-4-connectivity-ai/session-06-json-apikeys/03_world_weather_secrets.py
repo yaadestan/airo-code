@@ -30,7 +30,10 @@ else:
 while True:
     try:
         r = urequests.get(URL)
-        data = r.json()
+        try:
+            data = r.json()
+        except ValueError:
+            data = {}   # javab aslan JSON nabud
         r.close()
         weather = data["current_weather"]
         temp = weather["temperature"]
@@ -46,4 +49,6 @@ while True:
         oled.fill(0)
         oled.text("NET ERROR!", 0, 20)
         oled.show()
+    except KeyError:
+        print("javab-e service ajib bud! update-e ba'di ra emtehan mikonam")
     time.sleep(UPDATE_SECONDS)

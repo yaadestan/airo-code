@@ -13,12 +13,21 @@ headers = {
     "x-goog-api-key": secrets.GEMINI_API_KEY,
 }
 
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (jalase 7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
+
 def ask_ai(prompt):
     # yek tamas-e kamel: body -> POST -> parse; javab-e matni bar migardanad
     body = {
         "contents": [
             {"parts": [{"text": prompt}]}
-        ]
+        ],
+        "safetySettings": SAFETY,
     }
     r = requests.post(URL, headers=headers, data=json.dumps(body))
     data = r.json()

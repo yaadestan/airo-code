@@ -17,6 +17,14 @@ headers = {
     "x-goog-api-key": secrets.GEMINI_API_KEY,
 }
 
+# filtr-e imeni-ye Gemini: sakht-giri-tarin halat (jalase 7)
+SAFETY = [
+    {"category": "HARM_CATEGORY_HARASSMENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_HATE_SPEECH", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_SEXUALLY_EXPLICIT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+    {"category": "HARM_CATEGORY_DANGEROUS_CONTENT", "threshold": "BLOCK_LOW_AND_ABOVE"},
+]
+
 i2c = I2C(0, scl=Pin(22), sda=Pin(21))
 oled = ssd1306.SSD1306_I2C(128, 64, i2c)
 
@@ -52,12 +60,16 @@ def ask_ai(prompt):
     body = {
         "contents": [
             {"parts": [{"text": prompt}]}
-        ]
+        ],
+        "safetySettings": SAFETY,
     }
     gc.collect()   # jaru-ye hafeze ghabl az har tamas
     try:
         r = urequests.post(URL, headers=headers, data=json.dumps(body))
-        data = r.json()
+        try:
+            data = r.json()
+        except ValueError:
+            data = {}   # javab aslan JSON nabud
         r.close()   # sini ra pas bede!
     except OSError:
         return "NET ERROR - RETRY"   # jadde kharab bud (ECONNABORTED va dustan)

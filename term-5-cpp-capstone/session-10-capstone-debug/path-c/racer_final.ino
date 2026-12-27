@@ -61,12 +61,29 @@ int laps = 0;
 const float FACTOR_LEFT = 0.94;
 const float FACTOR_RIGHT = 1.0;
 
+// --- vaghti ertebat-e gooshi ghat shavad (in ham "ghete-ye amade" ast) ---
+void stopMotors();   // moarefi-ye zoodhengam: matn-e tabe payin-tar ast
+
+class AiroEvents : public BLEServerCallbacks {
+  public:
+  void onDisconnect(BLEServer *server) {
+    if (mode == "AUTO") {
+      mode = "MANUAL";            // khodran ham khamush
+    }
+    driving = false;
+    stopMotors();                 // ertebat raft -> motor-ha ist!
+    server->startAdvertising();   // dobare jar bezan: "man injam!"
+  }
+};
+
 // ---------- block-e BLE (copy az jalase 6) ----------
 void bleSetup() {
   BLEDevice::init("AIRO-RACER");
   BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new AiroEvents());
   BLEService *service = server->createService(SERVICE_UUID);
-  rxChar = service->createCharacteristic(RX_UUID, BLECharacteristic::PROPERTY_WRITE);
+  rxChar = service->createCharacteristic(RX_UUID,
+      BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
   txChar = service->createCharacteristic(TX_UUID, BLECharacteristic::PROPERTY_NOTIFY);
   txChar->addDescriptor(new BLE2902());
   service->start();
@@ -265,11 +282,13 @@ void checkTilt() {
   float ay = mpu.getAngleY();
   if (abs(ax) > TILT_LIMIT || abs(ay) > TILT_LIMIT) {
     stopMotors();
-    mode = "TILT";
-    driving = false;
-    Serial.println("KHATAR! kaj shodam");
-    bleSend("KHATAR: kaj shodam! saf kon va S bezan\n");
-    beep(3);
+    if (mode != "TILT") {   // faghat lahze-ye vorood: se boogh, na dar har check
+      mode = "TILT";
+      driving = false;
+      Serial.println("KHATAR! kaj shodam");
+      bleSend("KHATAR: kaj shodam! saf kon va S bezan\n");
+      beep(3);
+    }
   }
 }
 

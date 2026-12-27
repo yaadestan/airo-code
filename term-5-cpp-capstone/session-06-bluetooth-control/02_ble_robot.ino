@@ -29,6 +29,17 @@ const int ENB = 33;   // sorat-e motor-e rast (PWM)
 const int SPEED = 550;       // sorat-e harekat-e mostaghim (0 ta 1023)
 const int TURN_SPEED = 480;  // sorat-e charkhesh sar-e-ja
 
+// --- vaghti ertebat-e gooshi ghat shavad (in ham "ghete-ye amade" ast) ---
+void stopMotors();   // moarefi-ye zoodhengam: matn-e tabe payin-e file ast
+
+class AiroEvents : public BLEServerCallbacks {
+  public:
+  void onDisconnect(BLEServer *server) {
+    stopMotors();                 // ertebat raft -> motor-ha ist!
+    server->startAdvertising();   // dobare jar bezan: "man injam!"
+  }
+};
+
 void setup() {
   Serial.begin(115200);
   setupMotors();
@@ -36,8 +47,10 @@ void setup() {
   // --- block-e amade-ye BLE: dokke va keshoo-ha ---
   BLEDevice::init("AIRO-ROBOT");                 // esm-i ke gushi mibinad
   BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new AiroEvents());
   BLEService *service = server->createService(SERVICE_UUID);
-  rxChar = service->createCharacteristic(RX_UUID, BLECharacteristic::PROPERTY_WRITE);
+  rxChar = service->createCharacteristic(RX_UUID,
+      BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
   txChar = service->createCharacteristic(TX_UUID, BLECharacteristic::PROPERTY_NOTIFY);
   txChar->addDescriptor(new BLE2902());
   service->start();                              // dokke baz!
@@ -47,7 +60,7 @@ void setup() {
 }
 
 void loop() {
-  // rah-e 1: farman az cable USB (baraye test rooye miz va Wokwi)
+  // rah-e 1: farman az cable USB (baraye test rooye miz)
   if (Serial.available() > 0) {
     char cmd = Serial.read();
     runCommand(cmd);

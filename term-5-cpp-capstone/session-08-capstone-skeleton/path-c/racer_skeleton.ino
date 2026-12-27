@@ -32,12 +32,25 @@ const int BUZZER = 4;   // boogh-e hoshdar (tanzim-e jalase 5)
 
 const int BLACK = 1;    // gharardad-e term 3
 
+// --- vaghti ertebat-e gooshi ghat shavad (in ham "ghete-ye amade" ast) ---
+void stopMotors();   // moarefi-ye zoodhengam: matn-e tabe payin-tar ast
+
+class AiroEvents : public BLEServerCallbacks {
+  public:
+  void onDisconnect(BLEServer *server) {
+    stopMotors();                 // ertebat raft -> motor-ha ist!
+    server->startAdvertising();   // dobare jar bezan: "man injam!"
+  }
+};
+
 // ---------- block-e BLE (copy az jalase 6 - esm-e jadid: AIRO-RACER) ----------
 void bleSetup() {
   BLEDevice::init("AIRO-RACER");   // esm-e jadid ke ba robot-e jalase 6 eshtebah nashavad
   BLEServer *server = BLEDevice::createServer();
+  server->setCallbacks(new AiroEvents());
   BLEService *service = server->createService(SERVICE_UUID);
-  rxChar = service->createCharacteristic(RX_UUID, BLECharacteristic::PROPERTY_WRITE);
+  rxChar = service->createCharacteristic(RX_UUID,
+      BLECharacteristic::PROPERTY_WRITE | BLECharacteristic::PROPERTY_WRITE_NR);
   txChar = service->createCharacteristic(TX_UUID, BLECharacteristic::PROPERTY_NOTIFY);
   txChar->addDescriptor(new BLE2902());
   service->start();
@@ -134,7 +147,7 @@ void loop() {
   mpu.update();   // ghalb-e ketabkhane-ye MPU: har door bezan (jalase 5)
 
   if (Serial.available() > 0) {
-    handleCommand(Serial.read());   // rah-e test-e bi-gooshi (jalase 6 + Wokwi)
+    handleCommand(Serial.read());   // rah-e test-e bi-gooshi (jalase 6)
   }
   char c = bleRead();
   if (c != 0) {

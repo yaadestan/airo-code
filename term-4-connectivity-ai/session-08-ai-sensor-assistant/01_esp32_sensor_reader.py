@@ -16,6 +16,6 @@ while True:
         hum = sensor.humidity()
         light = ldr.read() * 100 // 4095
         print(f"dama: {temp} C | rotubat: {hum} % | noor: {light} %")
-    except OSError:
+    except Exception:   # OSError va ham checksum error
         print("khata-ye sensor! sim-ha ra check kon (mesle term 2)")
     time.sleep(5)

@@ -1,6 +1,6 @@
 // Term 5 - Session 06 - maghz-e farman: test-e protocol az Serial Monitor
 // protocol: F=jelo B=aghab L=chap R=rast S=ist
-// hamin file masir-e Wokwi ham hast (BLE dar shabih-saz nist!)
+// faghat ba cable USB, bedun-e radio
 // nokte: Serial Monitor ra rooye "No line ending" bogzar
 
 // --- motor-ha: hamun pin-map-e sabet-e dore ---
